@@ -37,6 +37,7 @@ section.tab{display:none}section.tab.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
 .card h2{font-size:15px;margin:0 0 10px}
 #rulesBox h3{font-size:15px;margin:16px 0 6px}#rulesBox ul{margin:0 0 6px 18px;padding:0}#rulesBox li{margin:4px 0;line-height:1.45}
+#rulesBox .rtbl{border-collapse:collapse;margin:6px 0}#rulesBox .rtbl td,#rulesBox .rtbl th{border:1px solid #e4e7ec;padding:5px 10px;text-align:left;font-size:13px}#rulesBox p{margin:6px 0}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
 .kpi input.xd{width:5.2em;font:inherit;font-size:.95em;padding:2px 6px;border:1px solid #c7d2e0;border-radius:6px;text-align:right;background:#fffbea}
 .kpi.extra .note{margin-top:2px}
@@ -1436,6 +1437,19 @@ function renderRules(){
     '<b>Për kompensim € = 15% × WS Net × sasia neto − (WS Net − CIF Net) × sasia neto</b>',
     'Sasia neto negative (kthime më shumë se shitje) llogaritet me minus',
     'Zbritja mesatare shtesë % (nëse vendoset) ul totalin përfundimtar'])}
+  <h3>Si llogaritet çmimi i wholesaler (WS)</h3>
+  <p><b>Hapi 1 – Çmimi LEK për 1 kuti (pa skonto).</b> Për çdo rresht të raportit gjendet çmimi pa skonto për kuti, dhe merret <b>çmimi që del më shpesh sipas sasisë</b>, kurrë mesatarja.</p>
+  <table class="rtbl"><thead><tr><th>Distributori</th><th>Çmimi për kuti</th></tr></thead><tbody>
+   <tr><td>Asgeto (formati i ri)</td><td>kolona "Unit Price LCY"</td></tr>
+   <tr><td>Asgeto (formati i vjetër)</td><td>(Amount + Discount Amount) ÷ Invoiced Quantity</td></tr>
+   <tr><td>Trimed</td><td>Vlera Bruto ÷ Sasia</td></tr>
+   <tr><td>Intermed</td><td>raporti ka vetëm vlerën neto, prandaj çmimi pa skonto merret si çmimi më i lartë për kuti me të cilin u shit produkti atë muaj</td></tr>
+  </tbody></table>
+  <p class="note">P.sh. nëse 900 kuti u shitën me 120.00 dhe 100 me 118.00, çmimi është 120.00.</p>
+  <p><b>Hapi 2 – WS € = Çmimi LEK ÷ kursi</b> (${ST.rates.r} me rimbursim, ${ST.rates.n} pa rimbursim).</p>
+  <p><b>Hapi 3 – WS Net € = WS € × (1 − zbritja mesatare).</b> Zbritja mesatare është e gjithë muajit për produktin: zbritja totale LEK ÷ vlera bruto totale LEK, e saktë pa rrumbullakim.</p>
+  <p class="note">Shembull – Demax 10mg, Asgeto nëntor (me rimbursim): Çmimi LEK 2,152.20 → WS € = 2,152.20 ÷ 96.5 = 22.30 → zbritja mesatare 47.91% → WS Net € = 22.30 × (1 − 0.4791) = 11.62.</p>
+  <p class="note">Te "Llogaritja" këto shihen në kolonat "Çmimi pa skonto LEK", "Kursi", "Çmimi WS €", "Zbr. mes." dhe "WS Net €".</p>
   <h3>2. Nuk kompensohen</h3>${ul([
     `Produktet me zbritje mesatare totale nga <b>0% deri ${(MIN_DISC*100).toFixed(1)}%</b>`,
     `Produktet me fitim <b>${(MAX_PROFIT*100).toFixed(0)}% ose më shumë</b> (kompensimi = 0, jo negativ)`,
@@ -1454,6 +1468,6 @@ function renderRules(){
 function renderAll(){ relinkInv(); renderInv(); renderHist(); renderRules(); renderXC(); renderCalc(); renderSales(); renderProd(); if($('t-check').classList.contains('on')) renderCheck(); }
 syncHeader(); renderAll(); renderAdmin(); loadOfficialList();
 </script>
-<script src="i18n.js?v=4"></script>
+<script src="i18n.js?v=6"></script>
 </body>
 </html>
