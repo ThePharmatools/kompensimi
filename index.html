@@ -1356,7 +1356,7 @@ function fifo(dist, prod, ym, q){
     if(x>0){ take.push({inv:lots[j].inv, date:lots[j].date, q:x, net:lots[j].netUnit, cif:lots[j].cif}); sumQ+=x; sumN+=x*lots[j].netUnit; sumC+=x*lots[j].cif; need-=x; } j++; }
   let over=0; if(need>0){ const L=lots[lots.length-1]; over=need; take.push({inv:L.inv, date:L.date, q:need, net:L.netUnit, cif:L.cif, over:true}); sumQ+=need; sumN+=need*L.netUnit; sumC+=need*L.cif; }
   const label=take.map(x=>`${x.inv} ${String(x.date).slice(0,10).split('-').reverse().join('.')}: ${Math.round(x.q)} kuti × ${x.net.toFixed(3)}${x.over?' (mbi importet)':''}`).join(' + ');
-  return { ok:true, cifNet:sumN/sumQ, cif:sumC/sumQ, label:label+(assumed?` (pa shitje të njohura para ${monthShort(assumed)})`:''), lots:take, prior, over, assumed };
+  return { ok:true, cifNet:sumN/sumQ, cif:sumC/sumQ, label:label+(assumed?` (blerje në HQ para ${/-01$/.test(assumed)?assumed.slice(0,4):monthShort(assumed)})`:''), lots:take, prior, over, assumed };
 }
 const FIFO_HOOK = (prod, q) => (ST.dist && ST.month && INV.rows.length) ? fifo(ST.dist, prod, ST.month, q) : null;
 function renderHist(){
