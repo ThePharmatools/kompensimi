@@ -36,6 +36,7 @@ main{padding:20px 0 60px}
 section.tab{display:none}section.tab.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
 .card h2{font-size:15px;margin:0 0 10px}
+#rulesBox h3{font-size:15px;margin:16px 0 6px}#rulesBox ul{margin:0 0 6px 18px;padding:0}#rulesBox li{margin:4px 0;line-height:1.45}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
 .kpi input.xd{width:5.2em;font:inherit;font-size:.95em;padding:2px 6px;border:1px solid #c7d2e0;border-radius:6px;text-align:right;background:#fffbea}
 .kpi.extra .note{margin-top:2px}
@@ -112,6 +113,7 @@ tr.excl td{color:var(--muted)}
    <button data-t="t-sales">Shitjet</button>
    <button data-t="t-check">Kontrolli</button>
    <button data-t="t-prod">Produktet &amp; CIF</button>
+   <button data-t="t-rules">Rregullat</button>
   </nav>
  </div>
 </header>
@@ -307,6 +309,10 @@ tr.excl td{color:var(--muted)}
   </div>
   <div class="tbl"><table id="prodTbl"></table></div>
  </div>
+</section>
+
+<section class="tab" id="t-rules">
+ <div class="card"><h2>Rregullat e kompensimit</h2><p class="note">Këto rregulla i zbaton kalkulatori automatikisht te Llogaritja dhe Cross-check. Lista e produkteve të përjashtuara dhe e tenderit përditësohet vetë.</p><div id="rulesBox"></div></div>
 </section>
 </main>
 
@@ -1414,7 +1420,38 @@ function addHistFiles(files){
     rd.readAsArrayBuffer(f); });
 }
 
-function renderAll(){ relinkInv(); renderInv(); renderHist(); renderXC(); renderCalc(); renderSales(); renderProd(); if($('t-check').classList.contains('on')) renderCheck(); }
+function renderRules(){
+  const box=$('rulesBox'); if(!box) return;
+  const P=products(), names=re=>P.filter(p=>re.test(p.n)).map(p=>p.n);
+  const tender=P.filter(p=>p.tender).map(p=>p.n);
+  const ex=Object.entries(DIST_EXCL).map(([d,arr])=>arr.map(([re,why])=>({d:d==='*'?'Të gjithë distributorët':d, why, list:names(re)}))).flat();
+  const ul=a=>'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>';
+  box.innerHTML=`
+  <h3>1. Formula (për çdo produkt, në total – jo për lot)</h3>${ul([
+    'CIF Net € = CIF Gross × (1 − zbritja e faturës)',
+    'Çmimi LEK = çmimi fiks pa skonto për 1 kuti nga raporti i shitjeve (çmimi që del më shpesh sipas sasisë, jo mesatarja)',
+    'Zbritja mesatare = Zbritja LEK neto ÷ Vlera bruto LEK neto (e saktë, pa rrumbullakim)',
+    `WS Net € = (Çmimi LEK ÷ kursi) × (1 − zbritja mesatare) · kursi: <b>${ST.rates.r}</b> me rimbursim, <b>${ST.rates.n}</b> pa rimbursim`,
+    'Fitimi % = (WS Net − CIF Net) ÷ WS Net',
+    '<b>Për kompensim € = 15% × WS Net × sasia neto − (WS Net − CIF Net) × sasia neto</b>',
+    'Sasia neto negative (kthime më shumë se shitje) llogaritet me minus',
+    'Zbritja mesatare shtesë % (nëse vendoset) ul totalin përfundimtar'])}
+  <h3>2. Nuk kompensohen</h3>${ul([
+    `Produktet me zbritje mesatare totale nga <b>0% deri ${(MIN_DISC*100).toFixed(1)}%</b>`,
+    `Produktet me fitim <b>${(MAX_PROFIT*100).toFixed(0)}% ose më shumë</b> (kompensimi = 0, jo negativ)`,
+    `<b>Produktet e tenderit</b> (të gjithë distributorët): ${tender.length?tender.map(esc).join(', '):'<span class="note">asnjë</span>'} <span class="note">– ndryshohen te "Produktet &amp; CIF", kolona Tender</span>`,
+    ...ex.map(x=>`<b>${esc(x.why)}</b> – ${esc(x.d)}${x.list.length?`: <span class="note">${x.list.map(esc).join(', ')}</span>`:''}`)])}
+  <h3>3. CIF Net që përdoret (FIFO)</h3>${ul([
+    'Importet (faturat HQ) radhiten sipas datës; importi më i vjetër shitet i pari. Shitjet e muajve të mëparshëm zbriten nga importet, dhe sasia e këtij muaji merr CIF Net të importit që po shitet.',
+    'Historiku i shitjeve ngarkohet te "Faturat" → "Shitjet e muajve të kaluar" (fleta Databasa ose raportet mujore). Muaj me të kuqe = mungojnë shitjet e atij muaji.',
+    'Nëse FIFO nuk mund të aplikohet: (1) fatura HQ që citon Excel-i i distributorit, (2) CIF Net i Excel-it, (3) fatura e fundit HQ deri në muajin e shitjeve, (4) lista 2026.',
+    'Llogaritja dhe Cross-check përdorin të njëjtin CIF Net.'])}
+  <h3>4. Distributorët</h3>${ul([
+    'Asgeto: llogariten vetëm rreshtat me Vendor "ABDIIBRAHIM PH1". Pharma One trajtohet si Asgeto.',
+    'Trimed dhe Intermed: kursi në Excel-in e tyre shpesh 95.84; rillogaritja përdor kursin zyrtar më lart.'])}`;
+}
+
+function renderAll(){ relinkInv(); renderInv(); renderHist(); renderRules(); renderXC(); renderCalc(); renderSales(); renderProd(); if($('t-check').classList.contains('on')) renderCheck(); }
 syncHeader(); renderAll(); renderAdmin(); loadOfficialList();
 </script>
 </body>
