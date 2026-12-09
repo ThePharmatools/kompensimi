@@ -321,8 +321,8 @@ tr.excl td{color:var(--muted)}
 const MAX_PROFIT = 0.15; /* fitim ≥ 15% → pa kompensim */
 const MIN_DISC = 0.009; /* skonto totale 0–0.9% → nuk kompensohet */
 /* produkte që nuk kompensohen për një distributor të caktuar */
-const DIST_EXCL = { Asgeto:[ [/^onceair\b/i, 'OnceAir nuk kompensohet për Asgeton'] ],
-                    '*':[ [/^ornisid\b/i, 'Ornisid nuk kompensohet (asnjë distributor)'] ] };
+const DIST_EXCL = { '*':[ [/^ornisid\b/i, 'Ornisid nuk kompensohet (asnjë distributor)'],
+                         [/^onceair\b/i, 'OnceAir nuk kompensohet (asnjë distributor)'] ] };
 const exclFor = name => { const d=(typeof ST!=='undefined'&&ST.dist)||''; const x=[...(DIST_EXCL['*']||[]),...(DIST_EXCL[d]||[])].find(([re])=>re.test(String(name||''))); return x?x[1]:''; };
 const isZeroDisc = d => (d||0) <= MIN_DISC + 1e-9;
 const norm = s => String(s ?? '').trim().replace(/\s+/g,' ').toLowerCase();
