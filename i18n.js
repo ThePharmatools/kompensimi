@@ -93,6 +93,10 @@ const D={
 /* rregullat */
 'Rregullat e kompensimit':'Compensation rules',
 'Nuk kompensohen':'Not compensated',
+'Çmimi LEK = çmimi i shitjes pa skonto për 1 kuti nga raporti; nëse produkti është shitur me disa çmime të ndryshme, merret mesatarja e këtyre çmimeve':'Price LEK = the selling price before discount for 1 box from the report; if the product was sold at several different prices, the average of those prices is taken',
+'Për çdo rresht të raportit gjendet çmimi pa skonto për kuti. Nëse produkti ka':'For each line of the report the price per box before discount is found. If the product has','një çmim':'one price',', merret ai; nëse ka':', that price is used; if it has','disa çmime të ndryshme':'several different prices',', merret':', the calculator takes','mesatarja e këtyre çmimeve':'the average of those prices',
+'(secili çmim llogaritet një herë, pavarësisht sa kuti u shitën me të).':'(each price counts once, regardless of how many boxes were sold at it).',
+'P.sh. Tarden te Trimed në tetor u shit me 120.00 dhe me 90.00 → çmimi = (120.00 + 90.00) ÷ 2 = 105.00.':'E.g. Tarden at Trimed in October sold at 120.00 and at 90.00 → price = (120.00 + 90.00) ÷ 2 = 105.00.',
 'Si llogaritet çmimi i wholesaler (WS)':'How the wholesaler (WS) price is calculated',
 'Hapi 1 – Çmimi LEK për 1 kuti (pa skonto).':'Step 1 – Price in LEK for 1 box (before discount).',
 'Për çdo rresht të raportit gjendet çmimi pa skonto për kuti, dhe merret':'For each line of the report the price per box before discount is found, and the calculator takes',

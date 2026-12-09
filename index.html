@@ -360,7 +360,7 @@ function calculate(products, sales, rates, cifMap){
   /* 1) emri i njohur ose kodi SAP, 2) markë + doza; disa emra për të njëjtin produkt bashkohen */
   const agg=new Map(), outside=[];
   const add=(i,s)=>{ const a=agg.get(i); if(!a){ agg.set(i,{...s, _pq:s.qtySold||0}); return; }
-    if(s.price!=null && (a.price==null || (s.qtySold||0)>(a._pq||0))){ a.price=s.price; a._pq=s.qtySold||0; }
+    if(s.prices&&s.prices.length&&a.prices){ const u=[...new Set([...a.prices,...s.prices])].sort((x,y)=>x-y); a.prices=u; a.price=Math.round(u.reduce((x,y)=>x+y,0)/u.length*100)/100; } else if(s.prices&&s.prices.length&&a.prices){ const u=[...new Set([...a.prices,...s.prices])].sort((x,y)=>x-y); a.prices=u; a.price=Math.round(u.reduce((x,y)=>x+y,0)/u.length*100)/100; } else if(s.price!=null && (a.price==null || (s.qtySold||0)>(a._pq||0))){ a.price=s.price; a._pq=s.qtySold||0; }
     for(const f of ['lines','qtyNet','qtySold','grossSold','grossNet','discNet']) a[f]=(a[f]||0)+(s[f]||0);
     if(s.min!=null) a.min=a.min==null?s.min:Math.min(a.min,s.min); if(s.max!=null) a.max=a.max==null?s.max:Math.max(a.max,s.max); };
   const byName=new Map(); products.forEach((p,i)=>{ for(const k of [p.n,...(p.al||[])]) byName.set(norm(k),i); });
@@ -471,8 +471,9 @@ function parseLines(M){
       }
       const r2=x=>Math.round(x*100)/100;
       /* çmimi fiks për 1 kuti = çmimi pa skonto që del më shpesh në raport (sipas sasisë), jo mesatarja */
-      const fixed=pq=>{ let best=null, bq=-1; for(const [p,q] of pq) if(q>bq || (q===bq && p>best)){ best=p; bq=q; } return best; };
-      const rows=[...agg.values()].map(({pq,...a})=>({...a, price:fixed(pq), grossSold:a.grossSold, grossNet:a.grossNet, discNet:a.discNet, min:a.min==null?null:r2(a.min), max:a.max==null?null:r2(a.max)}));
+      /* çmimi i shitjes për 1 kuti: nëse ka një çmim, ai; nëse ka disa çmime të ndryshme, mesatarja e thjeshtë e tyre */
+      const fixed=pq=>{ const ps=[...pq.keys()].filter(p=>p>0); if(!ps.length) return null; return Math.round(ps.reduce((a,b)=>a+b,0)/ps.length*100)/100; };
+      const rows=[...agg.values()].map(({pq,...a})=>({...a, price:fixed(pq), prices:[...pq.keys()].filter(p=>p>0).sort((a,b)=>a-b), grossSold:a.grossSold, grossNet:a.grossNet, discNet:a.discNet, min:a.min==null?null:r2(a.min), max:a.max==null?null:r2(a.max)}));
       return { rows, format:F.label, dist:F.dist, month:dataMonth, note: skipped ? `${F.keepNote} U lanë jashtë ${skipped} rreshta (${skippedQty} copë) me vendor tjetër.` : '' };
     }
   }
@@ -556,7 +557,7 @@ function crossCheck(compRows, sales, list, rates, invs){
     if(!m){ unmatched.push(x); continue; }
     let g=G.get(m.p.n); if(!g){ g={p:m.p, rows:[]}; G.set(m.p.n,g); } g.rows.push(x);
   }
-  const sm=new Map(); for(const s of sales){ const m=matchProduct(s.name,list,s.code); if(m){ const k=m.p.n; const a=sm.get(k); if(a){ if(s.price!=null && (a.price==null || (s.qtySold||0)>(a._pq||0))){ a.price=s.price; a._pq=s.qtySold||0; } for(const f of ['lines','qtyNet','qtySold','grossSold','grossNet','discNet']) a[f]=(a[f]||0)+(s[f]||0); } else sm.set(k,{...s, _pq:s.qtySold||0}); } }
+  const sm=new Map(); for(const s of sales){ const m=matchProduct(s.name,list,s.code); if(m){ const k=m.p.n; const a=sm.get(k); if(a){ if(s.prices&&s.prices.length&&a.prices){ const u=[...new Set([...a.prices,...s.prices])].sort((x,y)=>x-y); a.prices=u; a.price=Math.round(u.reduce((x,y)=>x+y,0)/u.length*100)/100; } else if(s.price!=null && (a.price==null || (s.qtySold||0)>(a._pq||0))){ a.price=s.price; a._pq=s.qtySold||0; } for(const f of ['lines','qtyNet','qtySold','grossSold','grossNet','discNet']) a[f]=(a[f]||0)+(s[f]||0); } else sm.set(k,{...s, _pq:s.qtySold||0}); } }
   const out=[];
   const keys=new Set([...G.keys(), ...sm.keys()]);
   for(const k of keys){
@@ -1430,7 +1431,7 @@ function renderRules(){
   box.innerHTML=`
   <h3>1. Formula (për çdo produkt, në total – jo për lot)</h3>${ul([
     'CIF Net € = CIF Gross × (1 − zbritja e faturës)',
-    'Çmimi LEK = çmimi fiks pa skonto për 1 kuti nga raporti i shitjeve (çmimi që del më shpesh sipas sasisë, jo mesatarja)',
+    'Çmimi LEK = çmimi i shitjes pa skonto për 1 kuti nga raporti; nëse produkti është shitur me disa çmime të ndryshme, merret mesatarja e këtyre çmimeve',
     'Zbritja mesatare = Zbritja LEK neto ÷ Vlera bruto LEK neto (e saktë, pa rrumbullakim)',
     `WS Net € = (Çmimi LEK ÷ kursi) × (1 − zbritja mesatare) · kursi: <b>${ST.rates.r}</b> me rimbursim, <b>${ST.rates.n}</b> pa rimbursim`,
     'Fitimi % = (WS Net − CIF Net) ÷ WS Net',
@@ -1438,14 +1439,14 @@ function renderRules(){
     'Sasia neto negative (kthime më shumë se shitje) llogaritet me minus',
     'Zbritja mesatare shtesë % (nëse vendoset) ul totalin përfundimtar'])}
   <h3>Si llogaritet çmimi i wholesaler (WS)</h3>
-  <p><b>Hapi 1 – Çmimi LEK për 1 kuti (pa skonto).</b> Për çdo rresht të raportit gjendet çmimi pa skonto për kuti, dhe merret <b>çmimi që del më shpesh sipas sasisë</b>, kurrë mesatarja.</p>
+  <p><b>Hapi 1 – Çmimi LEK për 1 kuti (pa skonto).</b> Për çdo rresht të raportit gjendet çmimi pa skonto për kuti. Nëse produkti ka <b>një çmim</b>, merret ai; nëse ka <b>disa çmime të ndryshme</b>, merret <b>mesatarja e këtyre çmimeve</b> (secili çmim llogaritet një herë, pavarësisht sa kuti u shitën me të).</p>
   <table class="rtbl"><thead><tr><th>Distributori</th><th>Çmimi për kuti</th></tr></thead><tbody>
    <tr><td>Asgeto (formati i ri)</td><td>kolona "Unit Price LCY"</td></tr>
    <tr><td>Asgeto (formati i vjetër)</td><td>(Amount + Discount Amount) ÷ Invoiced Quantity</td></tr>
    <tr><td>Trimed</td><td>Vlera Bruto ÷ Sasia</td></tr>
    <tr><td>Intermed</td><td>raporti ka vetëm vlerën neto, prandaj çmimi pa skonto merret si çmimi më i lartë për kuti me të cilin u shit produkti atë muaj</td></tr>
   </tbody></table>
-  <p class="note">P.sh. nëse 900 kuti u shitën me 120.00 dhe 100 me 118.00, çmimi është 120.00.</p>
+  <p class="note">P.sh. Tarden te Trimed në tetor u shit me 120.00 dhe me 90.00 → çmimi = (120.00 + 90.00) ÷ 2 = 105.00.</p>
   <p><b>Hapi 2 – WS € = Çmimi LEK ÷ kursi</b> (${ST.rates.r} me rimbursim, ${ST.rates.n} pa rimbursim).</p>
   <p><b>Hapi 3 – WS Net € = WS € × (1 − zbritja mesatare).</b> Zbritja mesatare është e gjithë muajit për produktin: zbritja totale LEK ÷ vlera bruto totale LEK, e saktë pa rrumbullakim.</p>
   <p class="note">Shembull – Demax 10mg, Asgeto nëntor (me rimbursim): Çmimi LEK 2,152.20 → WS € = 2,152.20 ÷ 96.5 = 22.30 → zbritja mesatare 47.91% → WS Net € = 22.30 × (1 − 0.4791) = 11.62.</p>
@@ -1468,6 +1469,6 @@ function renderRules(){
 function renderAll(){ relinkInv(); renderInv(); renderHist(); renderRules(); renderXC(); renderCalc(); renderSales(); renderProd(); if($('t-check').classList.contains('on')) renderCheck(); }
 syncHeader(); renderAll(); renderAdmin(); loadOfficialList();
 </script>
-<script src="i18n.js?v=6"></script>
+<script src="i18n.js?v=7"></script>
 </body>
 </html>
