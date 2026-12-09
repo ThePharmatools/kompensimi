@@ -698,7 +698,7 @@ function parseAny(M){
 
 <script>
 /* ===== Të dhënat (vendosen nga Abdi Ibrahim) ===== */
-const RATES_DEFAULT = { r:96.5, n:97.01 };
+const RATES_DEFAULT = { r:96.5, n:95.84 };
 /* Produktet dhe CIF: Abdi Ibrahim "Discount Rates 2026" (CIF 2026 + zbritja 2026), 90 produkte.
    disc/inv/d/rim: nga file-i i kompensimit. al: emrat siç dalin në file-in e shitjeve të distributorit. */
 /* Lista zyrtare lexohet nga produktet.json (e publikuar nga admini). Kjo kopje përdoret vetëm nëse ai file nuk hapet. */
@@ -1448,11 +1448,12 @@ function renderRules(){
     'Llogaritja dhe Cross-check përdorin të njëjtin CIF Net.'])}
   <h3>4. Distributorët</h3>${ul([
     'Asgeto: llogariten vetëm rreshtat me Vendor "ABDIIBRAHIM PH1". Pharma One trajtohet si Asgeto.',
-    'Trimed dhe Intermed: kursi në Excel-in e tyre shpesh 95.84; rillogaritja përdor kursin zyrtar më lart.'])}`;
+    'Kursi pa rimbursim paracaktohet 95.84 (me rimbursim 96.5); të dy mund të ndryshohen lart.'])}`;
 }
 
 function renderAll(){ relinkInv(); renderInv(); renderHist(); renderRules(); renderXC(); renderCalc(); renderSales(); renderProd(); if($('t-check').classList.contains('on')) renderCheck(); }
 syncHeader(); renderAll(); renderAdmin(); loadOfficialList();
 </script>
+<script src="i18n.js?v=4"></script>
 </body>
 </html>
